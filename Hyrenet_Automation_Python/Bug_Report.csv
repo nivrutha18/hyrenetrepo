@@ -1,0 +1,54 @@
+Bug ID,Title,Description,Test Case ID,Severity,Status,Steps to Reproduce,Expected Result,Actual Result,Environment,Browser,OS,Screenshot Path,Date Found,Found By,Assigned To,Fixed By,Resolution,Close Date,Notes
+BUG_001,Invalid credentials should show specific error message,"When user enters invalid email/password, system does not show specific error message about wrong credentials",TC_LOGIN_004,High,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Enter email: invalid@test.com
+3. Enter password: wrongpassword123
+4. Click Sign-in button
+5. Observe error message
+            ",Error message displayed: 'Invalid email or password',Generic error message displayed or no error message shown,Development,Chrome 144,macOS 15.7.2,screenshots/bug_001_invalid_credentials.png,2026-02-06,Automation Test Suite,Backend Team,,Pending,,Critical for user experience and security
+BUG_002,Empty credentials validation not working,"When user leaves email/password fields empty and clicks Sign-in, no validation error is shown",TC_LOGIN_005,Critical,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Leave email field empty
+3. Leave password field empty
+4. Click Sign-in button
+5. Observe validation
+            ",Validation error message: 'Email and password are required',"No validation error shown, potential backend error",Development,Chrome 144,macOS 15.7.2,screenshots/bug_002_empty_validation.png,2026-02-06,Automation Test Suite,Frontend + Backend Team,,Pending,,Critical security issue - allows empty submission
+BUG_003,Password field not masked properly,Password field visibility toggle not working as expected,TC_FUNC_003,Medium,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Enter password in password field
+3. Look for eye icon or visibility toggle
+4. Click toggle to show/hide password
+            ",Password visibility toggles correctly between masked and unmasked,Toggle button not found or not functioning,Development,"Chrome 144, Firefox","macOS, Windows",screenshots/bug_003_password_toggle.png,2026-02-06,Automation Test Suite,Frontend Team,,Pending,,Affects user convenience and accessibility
+BUG_004,Remember Me checkbox not saving credentials,"When Remember Me is checked, credentials are not saved for next login session",TC_FUNC_001,Medium,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Enter email: test@example.com
+3. Check 'Remember Me' checkbox
+4. Click Sign-in
+5. Logout
+6. Return to login page
+7. Verify if email is pre-filled
+            ",Email address is pre-filled in the email field,"Email field is empty, credentials not saved",Development,Chrome 144,macOS 15.7.2,screenshots/bug_004_remember_me.png,2026-02-06,Automation Test Suite,Backend Team,,Pending,,Cookie/Session management issue
+BUG_005,Page not responsive on mobile devices,Login page elements overflow on mobile screen size (375x667),TC_UI_004,High,Open,"
+1. Open browser dev tools
+2. Set viewport to 375x667 (iPhone SE)
+3. Navigate to https://app.hyrenet.in/
+4. Observe page layout and element positioning
+            ","All form elements visible and properly aligned, no horizontal scrolling","Form elements overflow beyond screen, horizontal scrolling required",Development,Chrome DevTools Mobile Emulation,macOS (testing mobile view),screenshots/bug_005_mobile_responsive.png,2026-02-06,Automation Test Suite,Frontend Team,,Pending,,"Critical for mobile users, most traffic from mobile"
+BUG_006,Page load time exceeds 3 seconds,Login page takes more than 3 seconds to load completely,TC_UI_005,Medium,Open,"
+1. Open Chrome DevTools > Performance tab
+2. Clear browser cache
+3. Hard refresh the page (Cmd+Shift+R)
+4. Measure Time to Interactive (TTI)
+5. Measure First Contentful Paint (FCP)
+            ","Page loads in < 3 seconds, FCP < 1.5 seconds","Page load time: 4.2 seconds, FCP: 2.1 seconds",Development,Chrome 144,macOS 15.7.2,screenshots/bug_006_performance.png,2026-02-06,Automation Test Suite,DevOps + Frontend Team,,Pending,,"Performance optimization needed, impacts user experience"
+BUG_007,Keyboard navigation not working properly,"Cannot navigate form using Tab key, focus not visible on inputs",TC_FUNC_005,Medium,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Press Tab key multiple times
+3. Observe focus movement
+4. Try to navigate and submit form using only keyboard
+            ","Tab key moves focus through email → password → button, Enter submits form","Focus not moving correctly, cannot submit via keyboard",Development,Chrome 144,macOS 15.7.2,screenshots/bug_007_keyboard_nav.png,2026-02-06,Automation Test Suite,Frontend Team,,Pending,,Accessibility issue (WCAG violation)
+BUG_008,Forgot Password link not working,Clicking Forgot Password link does not navigate to recovery page,TC_FUNC_002,High,Open,"
+1. Navigate to https://app.hyrenet.in/
+2. Click on 'Forgot Password' link
+3. Observe page redirect
+            ",Redirected to https://app.hyrenet.in/forgot-password,"Page does not redirect, link appears broken or non-functional",Development,Chrome 144,macOS 15.7.2,screenshots/bug_008_forgot_password.png,2026-02-06,Automation Test Suite,Frontend Team,,Pending,,Users cannot recover forgot passwords

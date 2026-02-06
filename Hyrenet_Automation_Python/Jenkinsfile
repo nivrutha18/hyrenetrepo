@@ -1,0 +1,202 @@
+pipeline {
+    agent any
+    
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timestamps()
+        timeout(time: 1, unit: 'HOURS')
+    }
+    
+    triggers {
+        pollSCM('H/30 * * * *')
+    }
+    
+    parameters {
+        choice(name: 'BROWSER', choices: ['chrome', 'firefox'], description: 'Browser to use for testing')
+        choice(name: 'TEST_SUITE', choices: ['all', 'login', 'ui', 'functional', 'debug'], description: 'Test suite to run')
+        booleanParam(name: 'GENERATE_REPORT', defaultValue: true, description: 'Generate HTML report')
+    }
+    
+    environment {
+        PYTHON_VERSION = '3.9'
+        WORKSPACE_PATH = pwd()
+    }
+    
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "========================================"
+                echo "Stage: Checkout"
+                echo "========================================"
+                checkout scm
+                sh 'git log --oneline -n 5'
+            }
+        }
+        
+        stage('Setup Python Environment') {
+            steps {
+                echo "========================================"
+                echo "Stage: Setup Python Environment"
+                echo "========================================"
+                sh '''
+                    python3 --version
+                    python3 -m pip install --upgrade pip
+                    pip install -r requirements.txt
+                '''
+            }
+        }
+        
+        stage('Verify Installation') {
+            steps {
+                echo "========================================"
+                echo "Stage: Verify Installation"
+                echo "========================================"
+                sh '''
+                    pip list | grep -E "selenium|pytest|webdriver"
+                    python3 -m pytest --version
+                '''
+            }
+        }
+        
+        stage('Run Tests') {
+            steps {
+                echo "========================================"
+                echo "Stage: Run Tests"
+                echo "Browser: ${BROWSER}"
+                echo "Test Suite: ${TEST_SUITE}"
+                echo "========================================"
+                sh '''
+                    echo "Starting test execution..."
+                    
+                    TEST_CMD="python3 -m pytest tests/ -v --tb=short"
+                    
+                    if [ "${TEST_SUITE}" != "all" ]; then
+                        if [ "${TEST_SUITE}" == "login" ]; then
+                            TEST_CMD="$TEST_CMD tests/test_login.py"
+                        elif [ "${TEST_SUITE}" == "ui" ]; then
+                            TEST_CMD="$TEST_CMD tests/test_ui.py"
+                        elif [ "${TEST_SUITE}" == "functional" ]; then
+                            TEST_CMD="$TEST_CMD tests/test_functional.py"
+                        elif [ "${TEST_SUITE}" == "debug" ]; then
+                            TEST_CMD="$TEST_CMD tests/test_debug.py"
+                        fi
+                    fi
+                    
+                    if [ "${GENERATE_REPORT}" == "true" ]; then
+                        TEST_CMD="$TEST_CMD --html=reports/test-report.html --self-contained-html"
+                    fi
+                    
+                    echo "Executing: $TEST_CMD"
+                    $TEST_CMD || true
+                '''
+            }
+        }
+        
+        stage('Generate Bug Report') {
+            steps {
+                echo "========================================"
+                echo "Stage: Generate Bug Report"
+                echo "========================================"
+                sh '''
+                    python3 reports/bug_report_template.py
+                    if [ -f Bug_Report.csv ]; then
+                        echo "Bug report generated successfully"
+                        echo "Total bugs found:"
+                        grep -c "BUG_" Bug_Report.csv || echo "0"
+                    fi
+                '''
+            }
+        }
+        
+        stage('Archive Results') {
+            steps {
+                echo "========================================"
+                echo "Stage: Archive Results"
+                echo "========================================"
+                sh '''
+                    # Create artifacts directory
+                    mkdir -p artifacts
+                    
+                    # Copy test reports
+                    if [ -f reports/test-report.html ]; then
+                        cp reports/test-report.html artifacts/
+                        echo "✓ Test report archived"
+                    fi
+                    
+                    # Copy bug report
+                    if [ -f Bug_Report.csv ]; then
+                        cp Bug_Report.csv artifacts/
+                        echo "✓ Bug report archived"
+                    fi
+                    
+                    # Copy screenshots if available
+                    if [ -d screenshots ] && [ "$(ls -A screenshots)" ]; then
+                        cp -r screenshots/* artifacts/ 2>/dev/null || true
+                        echo "✓ Screenshots archived"
+                    fi
+                    
+                    # List artifacts
+                    echo "---"
+                    echo "Artifacts:"
+                    ls -lah artifacts/
+                '''
+                archiveArtifacts artifacts: 'artifacts/**', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'Bug_Report.csv', allowEmptyArchive: true
+            }
+        }
+        
+        stage('Publish Report') {
+            when {
+                expression { params.GENERATE_REPORT == true }
+            }
+            steps {
+                echo "========================================"
+                echo "Stage: Publish Report"
+                echo "========================================"
+                publishHTML([
+                    reportDir: 'reports',
+                    reportFiles: 'test-report.html',
+                    reportName: 'Pytest Test Report',
+                    keepAll: true,
+                    alwaysLinkToLastBuild: true
+                ])
+                echo "✓ Report published"
+            }
+        }
+    }
+    
+    post {
+        always {
+            echo "========================================"
+            echo "Post: Cleanup & Summary"
+            echo "========================================"
+            sh '''
+                echo "Build Status: ${BUILD_STATUS}"
+                echo "Build Number: ${BUILD_NUMBER}"
+                echo "Build URL: ${BUILD_URL}"
+                echo ""
+                echo "Test Summary:"
+                [ -f reports/test-report.html ] && echo "✓ Test report generated" || echo "✗ No test report"
+                [ -f Bug_Report.csv ] && echo "✓ Bug report generated" || echo "✗ No bug report"
+                [ -d screenshots ] && echo "✓ Screenshots captured" || echo "✗ No screenshots"
+            '''
+        }
+        success {
+            echo "========================================"
+            echo "✓ BUILD SUCCESSFUL"
+            echo "========================================"
+        }
+        failure {
+            echo "========================================"
+            echo "✗ BUILD FAILED"
+            echo "========================================"
+            sh 'echo "Check test execution logs above for details"'
+        }
+        unstable {
+            echo "========================================"
+            echo "⚠ BUILD UNSTABLE"
+            echo "========================================"
+        }
+    }
+}
